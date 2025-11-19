@@ -22,6 +22,7 @@ import           Data.Time.Clock.POSIX
 import           Data.Aeson          (FromJSON(..), ToJSON(..))
 import           Data.Aeson.Types    (Value, Parser)
 import qualified Data.Aeson          as A
+import qualified Data.Aeson.KeyMap   as KeyMap
 
 import           Data.Vector         (Vector)
 import qualified Data.Vector         as V
@@ -100,7 +101,7 @@ instance FromJSON Datum where
     parseJSON   (A.Array  x) = Array <$> V.mapM parseJSON x
     parseJSON   (A.Object x) = do
         -- HashMap does not provide a mapM, what a shame :(
-        items <- mapM (\(k, v) -> (,) <$> pure k <*> parseJSON v) $ HMS.toList x
+        items <- mapM (\(k, v) -> (,) <$> pure k <*> parseJSON v) $ HMS.toList $ KeyMap.toHashMapText x
         pure $ Object $ HMS.fromList items
 
 
@@ -113,11 +114,11 @@ parseWire (A.String x) = pure $ String x
 parseWire (A.Array  x) = Array <$> V.mapM parseWire x
 parseWire (A.Object x) = (Time <$> zonedTimeParser x) <|> do
     -- HashMap does not provide a mapM, what a shame :(
-    items <- mapM (\(k, v) -> (,) <$> pure k <*> parseWire v) $ HMS.toList x
+    items <- mapM (\(k, v) -> (,) <$> pure k <*> parseWire v) $ HMS.toList $ KeyMap.toHashMapText x
     pure $ Object $ HMS.fromList items
 
 
-zonedTimeParser :: HashMap Text A.Value -> Parser ZonedTime
+zonedTimeParser :: KeyMap.KeyMap A.Value -> Parser ZonedTime
 zonedTimeParser o = do
     reqlType <- o A..: "$reql_type$"
     guard $ reqlType == ("TIME" :: Text)
@@ -391,7 +392,7 @@ instance ToDatum Value where
     toDatum (A.Number x) = Number $ toRealFloat x
     toDatum (A.String x) = String x
     toDatum (A.Array  x) = Array $ V.map toDatum x
-    toDatum (A.Object x) = Object $ fmap toDatum x
+    toDatum (A.Object x) = Object $ toDatum <$> KeyMap.toHashMapText x
 
 instance FromDatum Value where
     parseDatum (Null    ) = pure A.Null
@@ -402,5 +403,5 @@ instance FromDatum Value where
     parseDatum (Object x) = do
         -- HashMap does not provide a mapM, what a shame :(
         items <- mapM (\(k, v) -> (,) <$> pure k <*> parseDatum v) $ HMS.toList x
-        pure $ A.Object $ HMS.fromList items
+        pure $ A.Object $ KeyMap.fromHashMapText $ HMS.fromList items
     parseDatum (Time   x) = pure $ toJSON x

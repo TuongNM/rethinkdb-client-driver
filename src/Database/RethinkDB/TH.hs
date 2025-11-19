@@ -164,7 +164,7 @@ deriveToDatum :: Options
 deriveToDatum opts name =
     withType name $ \tvbs cons -> fmap (:[]) $ fromCons tvbs cons
   where
-    fromCons :: [TyVarBndr] -> [Con] -> Q Dec
+    fromCons :: [TyVarBndr BndrVis] -> [Con] -> Q Dec
     fromCons tvbs cons =
         instanceD (applyCon ''ToDatum typeNames)
                   (classType `appT` instanceType)
@@ -380,7 +380,7 @@ deriveFromDatum :: Options
 deriveFromDatum opts name =
     withType name $ \tvbs cons -> fmap (:[]) $ fromCons tvbs cons
   where
-    fromCons :: [TyVarBndr] -> [Con] -> Q Dec
+    fromCons :: [TyVarBndr BndrVis] -> [Con] -> Q Dec
     fromCons tvbs cons =
         instanceD (applyCon ''FromDatum typeNames)
                   (classType `appT` instanceType)
@@ -840,7 +840,7 @@ parseTypeMismatch' tName conName expected actual =
 -- type constructor must be either a data type or a newtype. Any other
 -- value will result in an exception.
 withType :: Name
-         -> ([TyVarBndr] -> [Con] -> Q a)
+         -> ([TyVarBndr BndrVis] -> [Con] -> Q a)
          -- ^ Function that generates the actual code. Will be applied
          -- to the type variable binders and constructors extracted
          -- from the given 'Name'.
@@ -867,9 +867,9 @@ getConName (GadtC    names _ _) = head names
 getConName (RecGadtC names _ _) = head names
 
 -- | Extracts the name from a type variable binder.
-tvbName :: TyVarBndr -> Name
-tvbName (PlainTV  name  ) = name
-tvbName (KindedTV name _) = name
+tvbName :: TyVarBndr BndrVis -> Name
+tvbName (PlainTV  name _)   = name
+tvbName (KindedTV name _ _) = name
 
 -- | Makes a string literal expression from a constructor's name.
 conNameExp :: Options -> Con -> Q Exp

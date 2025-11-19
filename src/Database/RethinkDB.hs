@@ -37,8 +37,6 @@ import           Control.Monad
 import           Control.Concurrent
 import           Control.Concurrent.STM
 
-import           Data.Monoid      ((<>))
-
 import           Data.Text        (Text)
 import qualified Data.Text        as T
 

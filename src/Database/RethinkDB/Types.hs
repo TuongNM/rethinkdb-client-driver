@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric         #-}
 {-# LANGUAGE FlexibleContexts      #-}
 {-# LANGUAGE FlexibleInstances     #-}
 {-# LANGUAGE GADTs                 #-}
@@ -21,6 +20,7 @@ import           Data.Time.Clock.POSIX
 import           Data.Aeson          (FromJSON, parseJSON, toJSON)
 import           Data.Aeson.Types    (Parser, Value)
 import qualified Data.Aeson          as A
+import qualified Data.Aeson.KeyMap   as KeyMap
 
 import           Data.Vector         (Vector)
 import qualified Data.Vector         as V
@@ -190,7 +190,7 @@ instance FromResponse Object where
 instance Term Object where
     toTerm x = do
         items <- mapM (\(k, v) -> (,) <$> pure k <*> toTerm v) $ HMS.toList x
-        pure $ A.Object $ HMS.fromList $ items
+        pure $ A.Object $ KeyMap.fromHashMapText $ HMS.fromList items
 
 
 
